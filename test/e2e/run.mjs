@@ -150,11 +150,17 @@ try {
   ok("AI chat answers via the coach worker and is saved", chat.status === 200 && chat.j.answer === "MOCK AI ANSWER" && (await api(`/chat/${chat.j.convId}`)).j.length === 2, JSON.stringify(chat.j));
   await api("/bots", "POST", { name: "Metals check (never started)", config: { strategy: "metals" } }); // a metals bot exists, so the skipped-because-they-disagreed estimate is built and sent
   const chatData = await api("/chat", "POST", { message: "ECHO_DATA what does the stop loss do?" });
-  ok("chat receives the strategy data (hindsight, blocked reasons, entry hours) and the recent trades", chatData.status === 200 && /\[has:strategyStats,stopLossTakeProfitHindsight,blockedBy,byEntryHour,moneyFlow,recentTrades,modelReport,tradeFiles,latestDailyOverview,missedMetals,tradeSeries,rules,tradeDetail\]/.test(chatData.j.answer) && Number((chatData.j.answer.match(/trades:(\d+)/) || [])[1]) >= 4, chatData.j.answer);
+  ok("chat receives the strategy data (hindsight, blocked reasons, entry hours) and the recent trades", chatData.status === 200 && /\[has:strategyStats,stopLossTakeProfitHindsight,blockedBy,byEntryHour,moneyFlow,recentTrades,modelReport,tradeFiles,latestDailyOverview,missedMetals,tradeSeries,rules,tradeDetail,botRules,tradeBotName\]/.test(chatData.j.answer) && Number((chatData.j.answer.match(/trades:(\d+)/) || [])[1]) >= 4, chatData.j.answer);
   await api(`/chat/${chatData.j.convId}`, "DELETE");
   const chatPrice = await api("/chat", "POST", { message: "ECHO_DATA which price levels are expensive?" });
   ok("a question about prices also gets the price-versus-probability table (other questions do not, to save AI usage)", chatPrice.status === 200 && /priceVsProbability/.test(chatPrice.j.answer), chatPrice.j.answer);
   await api(`/chat/${chatPrice.j.convId}`, "DELETE");
+  const chatAll = await api("/chat", "POST", { message: "ECHO_DATA what happened today?" });
+  const chatNamed = await api("/chat", "POST", { message: "ECHO_DATA what happened today on Bot One?" });
+  ok("the AI is given every bot's rules in plain sentences, and each recent trade names its bot", /botRules/.test(chatAll.j.answer) && /tradeBotName/.test(chatAll.j.answer), chatAll.j.answer);
+  ok("pasting a bot's name into a question focuses the AI on that bot only", /bots:1$/.test(chatNamed.j.answer) && !/bots:1$/.test(chatAll.j.answer), chatNamed.j.answer + " | " + chatAll.j.answer);
+  await api(`/chat/${chatAll.j.convId}`, "DELETE");
+  await api(`/chat/${chatNamed.j.convId}`, "DELETE");
   const chatFail = await api("/chat", "POST", { message: "FAIL_AI please", botId: bot1 });
   ok("the coach's apology reply is treated as a failure, not shown as an answer", chatFail.status === 200 && /couldn't reach the AI/.test(chatFail.j.answer) && !/having trouble connecting/.test(chatFail.j.answer), JSON.stringify(chatFail.j));
   await api(`/chat/${chatFail.j.convId}`, "DELETE");
@@ -369,6 +375,10 @@ try {
     await page.waitForSelector("text=Volume behind this contract", { timeout: 25000 });
     const volText = await page.textContent("#main");
     ok("Charts tab shows the volume tables (summary and by minute, no block-trade row or share/gap line)", !volText.includes("Block trades") && !volText.includes("YES share of dollars") && !volText.includes("Gap =") && volText.includes("YES bets") && volText.includes("NO bets") && volText.includes("Total") && volText.includes("YES $ ÷ NO $") && volText.includes("Money ratio") && !volText.includes("Market YES prob.") && !volText.includes("Gap (pts)"), volText.slice(-400));
+    ok("the Charts tab has a Copy name button for the selected bot", (await page.locator("button:text-is('Copy name')").count()) === 1);
+    await page.click("button:text-is('Copy name')");
+    await page.waitForSelector("button:text-is('Copied')", { timeout: 5000 }).catch(() => {});
+    ok("pressing Copy name says Copied", (await page.locator("button:text-is('Copied')").count()) === 1);
     // Charts tab: choosing another asset loads that asset's own contract, and a refresh comes back to the same asset
     await page.click("nav >> text=Charts");
     await page.waitForSelector("text=Volume behind this contract", { timeout: 25000 });

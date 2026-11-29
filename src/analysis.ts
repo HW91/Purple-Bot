@@ -67,6 +67,7 @@ export function hindsightFor(rows: HindsightRow[]): Record<string, Hindsight> {
 // ---------------------------------------------------------------------------------------------------------------
 
 export interface TradeDetail {
+  bot?: string | null; // the name of the bot that made the trade
   asset: string;
   side: "yes" | "no";
   entered: string; // US Eastern
@@ -142,9 +143,10 @@ export async function describeTrades(env: Env, rows: PositionRow[]): Promise<Tra
       for (const o of res.results ?? []) (obs.get(o.ticker) ?? obs.set(o.ticker, []).get(o.ticker)!).push({ ts: o.ts, mid: o.mid });
     }
   }
+  const names = new Map(((await env.DB.prepare("SELECT id, name FROM bots").all<{ id: string; name: string }>()).results ?? []).map((b) => [b.id, b.name]));
   return rows.map((p) => {
     const m = info.get(p.ticker);
-    return enrichTrade(p, m?.result ?? null, m?.close_ts ?? null, obs.get(p.ticker) ?? []);
+    return { bot: names.get(p.bot_id) ?? null, ...enrichTrade(p, m?.result ?? null, m?.close_ts ?? null, obs.get(p.ticker) ?? []) };
   });
 }
 

@@ -28,9 +28,12 @@ export default {
         if (b.message.includes("KALSHI CONTRACT RULES") && b.message.includes("Settlement Value")) keys.push("rules");
         // full per-trade detail: how each contract finally settled, what holding would have made, and what happened after an early exit
         if (b.message.includes('"finalResult"') && b.message.includes('"ifHeldPnl"') && b.message.includes('"amount"') && b.message.includes('"afterExit"')) keys.push("tradeDetail");
+        if (/"rules":\["(Real-money bot|Demo bot)/.test(b.message)) keys.push("botRules"); // each bot's rules in plain sentences were sent
+        if (/"bot":"[^"]+","asset":"[A-Z]+","side"/.test(b.message)) keys.push("tradeBotName"); // the recent trades say which bot made them
+        const botCount = (b.message.match(/"rules":\["/g) || []).length;
         if (/TRADING PROHIBITIONS|CONFIDENTIAL/.test(b.message)) keys.push("LEAK");
         const trades = (b.message.match(/"asset":"[A-Z]+","side"/g) || []).length;
-        return Response.json({ reply: "MOCK CHAT [has:" + keys.join(",") + "] trades:" + trades, tip: null, threadId: "t", model: "gemini-3.5-flash" });
+        return Response.json({ reply: "MOCK CHAT [has:" + keys.join(",") + "] trades:" + trades + " bots:" + botCount, tip: null, threadId: "t", model: "gemini-3.5-flash" });
       }
       // same shape as the real business coach (handleChat returns `reply`, not `response`)
       if (/FAIL_AI/.test(b.message)) return Response.json({ reply: "I'm having trouble connecting right now. Please try again in a moment.", tip: null, threadId: "t", model: "gemini-3.5-flash" });
