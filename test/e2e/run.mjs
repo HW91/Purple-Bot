@@ -302,6 +302,8 @@ try {
   ok("a range in the past with no trades shows zero, and a From after the To is ignored", (await api("/account?from=2000-01-01&to=2000-01-31")).j.range?.trades === 0 && (await api(`/account?from=${etToday}&to=2000-01-01`)).j.range === null && (await api("/account")).j.range === null);
   const botRange = (await api(`/bots/${bot1}/summary?from=2000-01-01&to=2100-01-01`)).j;
   ok("a bot's own page takes the date range too (its own trades only)", !!botRange.range && botRange.range.trades === botSum.all.trades, JSON.stringify(botRange.range));
+  const botsR = (await api("/bots?from=2000-01-01&to=2100-01-01")).j;
+  ok("the bot list carries each bot's profit/loss for the chosen dates (none without dates)", botsR.length > 0 && botsR.every((b) => b.range && typeof b.range.pnl === "number") && (await api("/bots")).j.every((b) => b.range === null));
   ok("per-bot totals add up to the account total", Math.abs(((await api("/bots")).j.reduce((s, b) => s + b.perf.pnl, 0)) - acctSum.all.pnl) < 0.011);
 
   // ---- I3. the real dashboard page in a real browser: account card, tap into a bot
@@ -327,6 +329,8 @@ try {
     await page.waitForSelector("text=2000-01-01 to 2100-01-01", { timeout: 15000 });
     const rangeText = await page.locator("#main").textContent();
     ok("the Dashboard date picker shows the profit/loss, trades, wins and losses and win rate for the chosen days", ["Profit/loss", "Trades", "Wins / losses", "Win rate"].every((t) => rangeText.includes(t)));
+    await page.waitForSelector("text=after fees (", { timeout: 15000 });
+    ok("each bot on the Dashboard shows its own profit/loss for the chosen dates", (await page.locator("#main").textContent()).includes("2000-01-01 to 2100-01-01: ") && (await page.locator("#main").textContent()).includes("after fees ("));
     await page.click("button:text-is('Clear')");
     ok("clearing the dates goes back to asking for them", (await page.locator("#main").textContent()).includes("Pick a From date and a To date"));
     // the Dashboard redraws its tables every 5 seconds: the scroll position must survive that

@@ -279,8 +279,10 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
   // ---------------- bots
   if (path === "/api/bots" && m === "GET") {
     const bots = await loadBots(env);
+    const range = parseRange(url);
     const out = [];
-    for (const b of bots) out.push({ ...b, perf: computePerformance(await closedPositions(env, b.id)) }); // each bot's own results: demo trades for a demo bot, real for a real one
+    // each bot's own results: demo trades for a demo bot, real for a real one; "range" is its profit/loss for the chosen dates (null when none chosen)
+    for (const b of bots) out.push({ ...b, perf: computePerformance(await closedPositions(env, b.id)), range: range ? await plAgg(env, range.from, b.id, range.to) : null });
     return json(out);
   }
   if (path === "/api/bots" && m === "POST") {

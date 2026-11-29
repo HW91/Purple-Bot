@@ -155,7 +155,7 @@ function rangePicker(title,onChange){
       tile('Fees paid',usd(r.fees))]));
   }
   show(null);
-  return {el:h('div',{class:'card'},h('h2',{text:title}),h('div',{class:'row'},h('div',null,h('label',{text:'From'}),from),h('div',null,h('label',{text:'To'}),to),clear),out),query:function(){return from.value&&to.value&&from.value<=to.value?'?from='+from.value+'&to='+to.value:''},show:show};
+  return {el:h('div',{class:'card'},h('h2',{text:title}),h('div',{class:'row'},h('div',null,h('label',{text:'From'}),from),h('div',null,h('label',{text:'To'}),to),clear),out),query:function(){return from.value&&to.value&&from.value<=to.value?'?from='+from.value+'&to='+to.value:''},label:function(){return from.value+' to '+to.value},show:show};
 }
 function act(p,opts,okMsg){return api(p,opts).then(function(r){if(okMsg)toast(okMsg);return r}).catch(function(e){toast(e.message,true);throw e})}
 
@@ -216,10 +216,10 @@ function updateHeader(){
 // ----------------------------------------------------------------- Dashboard
 function vDash(){
   var root=$('#main');
-  var lastBots=0,lastAcct=0,acctData=null;
+  var lastBots=0,lastAcct=0,acctData=null,botsQ=null;
   var banner=h('div'),acct=h('div'),mk=h('div'),bt=h('div'),pos=h('div');
   // top to bottom: money picture, what is open right now, the bots that trade it, then the live market table
-  var rangeP=rangePicker('Profit / loss for any dates',function(){loadAcct()});
+  var rangeP=rangePicker('Profit / loss for any dates',function(){lastBots=0;loadAcct();refresh()});
   root.appendChild(banner);root.appendChild(acct);root.appendChild(rangeP.el);root.appendChild(pos);root.appendChild(bt);root.appendChild(mk);
   function drawAcct(){
     acct.textContent='';
@@ -280,13 +280,13 @@ function vDash(){
           h('div',{class:'row'},h('button',{class:'link',style:'text-decoration:underline;text-underline-offset:3px',text:b.name+' ›',title:'See this bot\'s profit/loss',onclick:function(){openBot(b.id)}}),h('span',{class:'pill '+(b.enabled?'ok':''),text:b.enabled?'ON':'OFF'}),b.config.demo?h('span',{class:'pill warn',text:'DEMO'}):null,h('span',{class:'mute',text:'trades '+b.config.tradeAsset}),
             ),
           h('div',{class:'mute',text:'Signal: '+st.reason+(b.config.agreeCount>0?'  (up '+st.up+' / down '+st.down+', need '+b.config.agreeCount+')':'')}),
-          h('div',{class:'mute',text:'Tap the bot name to see its profit/loss.'})));
+          b.range?h('div',{class:b.range.pnl<0?'r':b.range.pnl>0?'g':'mute',style:'font-weight:600',text:rangeP.label()+': '+usd(b.range.pnl)+' after fees ('+b.range.trades+(b.range.trades===1?' trade':' trades')+')'}):h('div',{class:'mute',text:'Tap the bot name to see its profit/loss.'})));
       });
       if(!bots.length)bt.appendChild(h('div',{class:'card mute',text:'No bots yet — open the Bots tab to create one (bots always start OFF).'}));
     }
     // the bot list (with its performance math) only needs a fresh fetch every 30s or after you press something
-    if(botsCache.length&&Date.now()-lastBots<30000)kept(renderBots)(botsCache);
-    else api('/bots').then(function(b){lastBots=Date.now();botsCache=b;kept(renderBots)(b)});
+    if(botsCache.length&&Date.now()-lastBots<30000&&botsQ===rangeP.query())kept(renderBots)(botsCache);
+    else{var q=rangeP.query();api('/bots'+q).then(function(b){lastBots=Date.now();botsQ=q;botsCache=b;kept(renderBots)(b)})}
     // positions
     pos.textContent='';
     pos.appendChild(h('div',{class:'card'},h('h2',{text:'Open positions'}),posTable(live.positions.filter(function(p){return !p.demo}))));
