@@ -418,8 +418,8 @@ function vBots(){
       var demoBlock=h('div',{style:'margin-top:10px'},h('label',{class:'chk',style:'font-weight:600'},demoOn,'Demo mode (no real orders)'),
         h('small',{style:'display:block;margin:2px 0 8px',text:'Same rules on live prices, but no real orders. Results stay on this bot\'s own page, never in account totals. The mode can only be changed while the bot is off with no open trades. Not available for combos.'}));
       var fName=field('Name',name);
-      fTrade=field('Asset to trade',tradeSel,'The one asset this bot buys. The other checked assets only confirm direction.');
-      var fAmount=field('Trade amount ($)',num('tradeAmount'),'Buys as many whole contracts as this pays for (fees extra). Below one contract\'s price, nothing is bought.');
+      fTrade=field('Asset to trade',tradeSel,'The one asset it buys. Other checked assets only confirm direction.');
+      var fAmount=field('Trade amount ($)',num('tradeAmount'),'Buys whole contracts only (fees extra). Below one contract\'s price, nothing is bought.');
       var fStop=field('Stop loss ($)',h('div',{class:'row'},sl,num('stopLoss')),'Sells when the whole trade is down this much, after fees.');
       var fTake=field('Take profit ($)',h('div',{class:'row'},tp,num('takeProfit')),'Sells when the whole trade is up this much, after fees.');
       var fMaxPos=field('Max simultaneous positions',num('maxPositions',1,1));
@@ -429,26 +429,26 @@ function vBots(){
       var fDelay=field('Time Delay after open (seconds, 0–'+((cfg.durationMin-1)*60)+')',num('timeDelaySec',1,1));
       var fMinRem=field('Minimum time remaining (seconds)',num('minRemainingSec',1,1));
       var fSpread=field('Max spread allowed ($)',num('maxSpread'));
-      var fEdge=field('Minimum edge (cents per contract, after fees; 0 = off)',num('minEdge',100,0.1),'Buys only when the price is wrong by at least this much, judged from recorded history (see the Edge report on the Trades tab).');
-      var fEdgeN=field('Contracts needed behind a win rate',num('edgeMinSamples',1,1),'A win rate is trusted only when this many contracts back it.');
-      var fModel=field('Only enter when my estimate beats the price by (points, 0 = off)',num('modelEdgePts',1,0.5),'Crypto only. Buys only when the bot\'s own estimate of winning beats the price by this many points (1 = 99% estimate against a 98% price). Check the Trades tab first to see how the estimate has done.');
-      var fPivot=field('Stay away from daily pivot levels (% either side, 0 = off)',num('pivotBandPct',1,0.01),'Skips a contract whose target price is within this % of a daily pivot, support or resistance level. 0.01 to 5.');
+      var fEdge=field('Minimum edge (cents, 0 = off)',num('minEdge',100,0.1),'Buys only when recorded history says the price is off by this much after fees (Edge report, Trades tab).');
+      var fEdgeN=field('Past contracts needed',num('edgeMinSamples',1,1),'A win rate counts only when this many contracts back it.');
+      var fModel=field('Estimate must beat the price by (points, 0 = off)',num('modelEdgePts',1,0.5),'Crypto only. Buys only when the bot\'s own estimate of winning beats the price by this many points (1 = 99% estimate against a 98% price). Check the Trades tab first to see how the estimate has done.');
+      var fPivot=field('Avoid daily pivot levels within (%, 0 = off)',num('pivotBandPct',1,0.01),'Skips a contract whose target price is within this % of a daily pivot, support or resistance level. 0.01 to 5.');
       var fFlow=field('Use money on each side',fl,'Buys a side only if the money on it beats the other side by the ratio below.');
-      var fFlowWin=field('Money time frame (minutes, 0 = whole contract)',num('flowWindowMin',1,1),'How many minutes of money to add up.');
-      var fFlowRatio=field('Required ratio (your side ÷ other side)',num('flowRatio',1,0.1),'1.5 = at least 1.5 times the other side\'s money. Minimum 1.');
+      var fFlowWin=field('Money window (minutes, 0 = whole contract)',num('flowWindowMin',1,1));
+      var fFlowRatio=field('Money ratio needed (your side ÷ other)',num('flowRatio',1,0.1),'1.5 = at least 1.5 times the other side\'s money. Minimum 1.');
       var fEntries=field('Entries per contract',num('entriesPerContract',1,1),'Trades allowed in one contract. Above 1, raise "Max simultaneous positions" too.');
-      var fCool=field('Seconds between entries in one contract',num('entryCooldownSec',1,1),'The wait after one entry before the next.');
-      var fEdgeExit=field('Sell when my estimate no longer beats the price',exitEdgeBox,'Sells when the bot\'s estimate of winning is no longer above the price it could sell at. Needs the estimate rule above 0 (crypto only).');
-      var fStopLast=field('Never sell in the last (seconds, 0 = off)',num('stopLossNotLastSec',1,1),'The stop loss will not sell in the last seconds of a contract, when the book is thin. Example: 60.');
-      var fStopHold=field('Sell only if the loss lasts (seconds, 0 = at once)',num('stopLossHoldSec',1,1),'Sells only after the loss has lasted this long without recovering. Example: 5.');
+      var fCool=field('Seconds between entries in one contract',num('entryCooldownSec',1,1));
+      var fEdgeExit=field('Sell when my estimate stops beating the price',exitEdgeBox,'Sells when the bot\'s estimate of winning is no longer above the price it could sell at. Needs the estimate rule above 0 (crypto only).');
+      var fStopLast=field('Never sell in the last (seconds, 0 = off)',num('stopLossNotLastSec',1,1),'The book is thin at the end. Example: 60.');
+      var fStopHold=field('Sell only if the loss lasts (seconds, 0 = at once)',num('stopLossHoldSec',1,1),'A brief dip will not sell. Example: 5.');
       var fStopMoney=field('Sell only when the money reverses',stopMoneyBox,'Sells only while money is turning against the trade. If money still backs the trade, the stop loss is ignored. Without money data, the normal stop loss applies.');
-      var fStopMoneyPct=field('Reversal: opposing money is at least this % of the recent average',num('stopLossMoneyPct',1,1),'Opposing money in the latest minute vs the average total per minute before it. 50 with a $100,000 average means $50,000.');
-      var fStopMoneyMin=field('Reversal: average the previous (minutes)',num('stopLossMoneyMinutes',1,1),'Minutes before the latest one to average, 1 to 10.');
+      var fStopMoneyPct=field('Reversal: opposing money is at least this % of average',num('stopLossMoneyPct',1,1),'Other side\'s money in the latest minute vs the average total per minute before it. 50 on a $100,000 average = $50,000.');
+      var fStopMoneyMin=field('Reversal: average the previous (minutes)',num('stopLossMoneyMinutes',1,1));
       var fTrades=field('Max trades per hour',num('maxTradesPerHour',1,1));
       var fLoss=field('Daily loss limit ($)',num('dailyLossLimit'));
       var fInvest=field('Daily investment limit ($)',num('dailyInvestLimit'));
       var fNotify=field('Email notifications',nt);
-      var fStreak=field('Email me after this many winning trades in a row (0 = off)',num('notifyEveryTrades',1,1),'Emails after this many wins in a row, then again after that many new wins.');
+      var fStreak=field('Email after this many wins in a row (0 = off)',num('notifyEveryTrades',1,1),'Then again after that many new wins.');
       // the first time a minimum edge is typed in, settings still at the standard defaults move to safer starting values (small trades, tight spread, hold to settlement); anything you already changed is left alone
       var edgeWas=+inp.minEdge.value>0;
       inp.minEdge.addEventListener('change',function(){
@@ -948,7 +948,7 @@ function vBacktest(){
   function variantEditor(base,n){
     var inp={},box=h('div',{class:'card'});
     var pctKeys=['probThreshold','probMax'];
-    var numFields=[['probThreshold','Probability threshold (%)',1],['probMax','Maximum probability to enter (%)',1],['timeDelaySec','Time Delay after open (seconds)',1],['minRemainingSec','Minimum time remaining (seconds)',1],['tradeAmount','Trade amount ($)','any'],['maxSpread','Max spread allowed ($)','any'],['agreeCount','Assets that must agree (crypto)',1],['maxPositions','Max simultaneous positions',1],['maxTradesPerHour','Max trades per hour',1],['dailyLossLimit','Daily loss limit ($)','any'],['dailyInvestLimit','Daily investment limit ($)','any'],['stopLoss','Stop loss ($ per position)','any'],['takeProfit','Take profit ($ per position)','any'],['flowWindowMin','Money time frame (minutes, 0 = whole contract)',1],['flowRatio','Required money ratio (your side ÷ other side)',0.1]];
+    var numFields=[['probThreshold','Probability threshold (%)',1],['probMax','Maximum probability to enter (%)',1],['timeDelaySec','Time Delay after open (seconds)',1],['minRemainingSec','Minimum time remaining (seconds)',1],['tradeAmount','Trade amount ($)','any'],['maxSpread','Max spread allowed ($)','any'],['agreeCount','Assets that must agree (crypto)',1],['maxPositions','Max simultaneous positions',1],['maxTradesPerHour','Max trades per hour',1],['dailyLossLimit','Daily loss limit ($)','any'],['dailyInvestLimit','Daily investment limit ($)','any'],['stopLoss','Stop loss ($)','any'],['takeProfit','Take profit ($)','any'],['flowWindowMin','Money time frame (minutes, 0 = whole contract)',1],['flowRatio','Required money ratio (your side ÷ other side)',0.1]];
     var cells=[];
     function val(k){return pctKeys.indexOf(k)>=0?+(base[k]*100).toFixed(2):base[k]}
     numFields.forEach(function(f){inp[f[0]]=h('input',{type:'number',step:f[2],value:val(f[0]),style:'width:110px'});cells.push(h('div',null,h('label',{text:f[1]}),inp[f[0]]))});
@@ -964,8 +964,16 @@ function vBacktest(){
     function addWin(w){var s1=h('input',{type:'time',value:w?w.start:'',style:'width:130px'}),e1=h('input',{type:'time',value:w?w.end:'',style:'width:130px'});var row=h('div',{class:'row',style:'margin-bottom:6px'},s1,h('span',{class:'mute',text:'to'}),e1,h('button',{class:'btn gray',text:'✕',onclick:function(){row.remove()}}));row._s=s1;row._e=e1;winBox.appendChild(row)}
     (base.noTradeWindows||[]).forEach(addWin);
     box.appendChild(h('div',{class:'row'},h('b',{text:'Comparison '+n}),h('span',{style:'flex:1'}),h('button',{class:'btn gray',text:'Remove',onclick:function(){editors=editors.filter(function(e){return e.box!==box});box.remove()}})));
-    box.appendChild(h('small',{class:'mute',text:'Starts as a copy of the bot\'s current settings. Change anything; only what you change is compared.',style:'display:block;margin:4px 0 8px'}));
-    box.appendChild(h('div',{class:'grid'},cells));
+    box.appendChild(h('small',{class:'mute',text:'Starts as a copy of the bot\'s settings. Only what you change is compared.',style:'display:block;margin:4px 0 8px'}));
+    // settings that work together sit together: stop loss with take profit, and the money rule's three settings
+     function pick(keys){return keys.map(function(k){return inp[k].parentNode.tagName==='LABEL'?inp[k].parentNode.parentNode:inp[k].parentNode}).filter(function(x,i,a){return a.indexOf(x)===i})}
+     var exitCells=pick(['stopLossOn','stopLoss','takeProfitOn','takeProfit']),flowCells=pick(['flowOn','flowWindowMin','flowRatio']);
+     var restCells=cells.filter(function(c){return exitCells.indexOf(c)<0&&flowCells.indexOf(c)<0});
+     box.appendChild(h('div',{class:'grid'},restCells));
+     box.appendChild(h('div',{class:'mute',style:'font-weight:600;margin:12px 0 4px',text:'Stop loss and take profit'}));
+     box.appendChild(h('div',{class:'grid'},exitCells));
+     box.appendChild(h('div',{class:'mute',style:'font-weight:600;margin:12px 0 4px',text:'Money rule'}));
+     box.appendChild(h('div',{class:'grid'},flowCells));
     box.appendChild(h('div',{style:'margin-top:8px'},h('label',{text:'Assets checked'}),assetBoxes));
     box.appendChild(h('div',{style:'margin-top:8px'},h('label',{text:'No-trade windows (US Eastern)'}),winBox,h('button',{class:'btn gray',text:'+ Add window',onclick:function(){addWin(null)}})));
     function changes(){
@@ -985,7 +993,7 @@ function vBacktest(){
   function addVariant(){var base=curBotCfg();if(!base)return;if(editors.length>=5){toast('At most 5 comparisons per run',true);return}var e=variantEditor(base,editors.length+1);editors.push(e);variantsBox.appendChild(e.box)}
   function resetVariants(){editors=[];variantsBox.textContent='';addVariant()}
   root.appendChild(h('div',{class:'card'},h('h2',{text:'Backtest Strategy'}),
-    h('p',{class:'mute',text:'Replays the probabilities this bot recorded, using the selected bot\'s exact entry rules and every one of its settings. Fills are estimated, not a real order-book replay. It never places orders or changes live settings.'}),
+    h('p',{class:'mute',text:'Replays the probabilities this bot recorded, using its exact rules. Fills are estimated. Never places orders or changes live settings.'}),
     h('div',{class:'row'},h('div',null,h('label',{text:'Bot'}),sel),h('div',null,h('label',{text:'From'}),from),h('div',null,h('label',{text:'To'}),to))));
   root.appendChild(variantsBox);
   root.appendChild(h('div',{class:'row',style:'margin:8px 0'},h('button',{class:'btn gray',text:'+ Add comparison',onclick:addVariant}),h('button',{class:'btn',text:'Run backtest',onclick:run})));
@@ -1060,18 +1068,18 @@ function vSettings(){
     var keyId=h('input',{style:'width:100%',placeholder:'API Key ID',autocomplete:'off',value:''}),pem=h('textarea',{rows:6,placeholder:'-----BEGIN RSA PRIVATE KEY-----  (paste the whole key here, or choose the .pem / .key file below)',autocomplete:'off',spellcheck:'false'}),file=h('input',{type:'file',accept:'.pem,.key,.txt'});
     file.addEventListener('change',function(){var f=file.files[0];if(!f)return;var r=new FileReader();r.onload=function(){pem.value=r.result};r.readAsText(f)});
     root.appendChild(h('div',{class:'card'},h('h2',{text:'Kalshi connection (production)'}),
-      h('p',null,s.kalshiConnected?h('span',{class:'pill ok',text:'Connected · Key ID '+s.keyId}):h('span',{class:'pill bad',text:'Not connected'}),' ',h('small',{text:'The private key is encrypted when stored and is never shown again.'})),
+      h('p',null,s.kalshiConnected?h('span',{class:'pill ok',text:'Connected · Key ID '+s.keyId}):h('span',{class:'pill bad',text:'Not connected'}),' ',h('small',{text:'The key is encrypted and never shown again.'})),
       h('label',{text:'API Key ID'}),keyId,h('label',{text:'Private key (PEM) — RSA or Ed25519'}),pem,h('label',{text:'…or upload the key file'}),file,
       h('p',{class:'row'},h('button',{class:'btn',text:s.kalshiConnected?'Replace key':'Save & connect',onclick:function(){act('/kalshi/connect',{method:'POST',body:{keyId:keyId.value,pem:pem.value}}).then(function(r){pem.value='';keyId.value='';toast('Connected ('+r.keyKind+' key). Balance '+usd(r.balance));vSettingsReload()})}}),
         h('button',{class:'btn gray',text:'Test connection',disabled:!s.kalshiConnected,onclick:function(){act('/kalshi/test',{method:'POST'}).then(function(r){toast('Works. Balance '+usd(r.balance)+', portfolio '+usd(r.portfolioValue))})}}),
         h('button',{class:'btn gray',text:'Disconnect',disabled:!s.kalshiConnected,onclick:function(){if(confirm('Remove the stored Kalshi key?'))act('/kalshi/disconnect',{method:'POST'},'Disconnected').then(vSettingsReload)}}))));
     var em=h('input',{type:'email',style:'width:320px',value:s.notifyEmail});
-    root.appendChild(h('div',{class:'card'},h('h2',{text:'Email notifications'}),h('label',{text:'Send reports and alerts to'}),em,h('p',{class:'mute',text:'Critical alerts (login/key errors, failed or incomplete orders, emergency shutdown, serious errors) are always sent immediately. Each bot chooses immediate / daily / off for everything else. The daily email carries the AI overview of the day.'}),h('button',{class:'btn',text:'Save',onclick:function(){act('/settings',{method:'POST',body:{notifyEmail:em.value}},'Saved')}})));
+    root.appendChild(h('div',{class:'card'},h('h2',{text:'Email notifications'}),h('label',{text:'Send reports and alerts to'}),em,h('p',{class:'mute',text:'Critical alerts (login or key errors, failed orders, emergency shutdown) are always sent at once. Each bot sets immediate, daily or off for the rest. The daily email carries the AI overview.'}),h('button',{class:'btn',text:'Save',onclick:function(){act('/settings',{method:'POST',body:{notifyEmail:em.value}},'Saved')}})));
     var L=s.accountLimits,ll=h('input',{type:'number',value:L.dailyLossLimit}),li=h('input',{type:'number',value:L.dailyInvestLimit}),lp=h('input',{type:'number',value:L.maxPositions});
     root.appendChild(h('div',{class:'card'},h('h2',{text:'Account-wide limits (all bots combined)'}),h('div',{class:'grid'},h('div',null,h('label',{text:'Daily loss limit ($)'}),ll),h('div',null,h('label',{text:'Daily investment limit ($)'}),li),h('div',null,h('label',{text:'Max simultaneous positions'}),lp)),h('p',null,h('button',{class:'btn',text:'Save',onclick:function(){act('/settings',{method:'POST',body:{accountLimits:{dailyLossLimit:+ll.value,dailyInvestLimit:+li.value,maxPositions:+lp.value}}},'Saved')}}))));
     var sm=s.seriesMap||{},ins={};var all=ASSETS_AZ;var found=h('div');
     root.appendChild(h('div',{class:'card'},h('h2',{text:'Market series (which Kalshi contract each asset uses)'}),
-      h('p',{class:'mute',text:'The default names were checked against Kalshi\'s own list of 15-minute series, so you normally leave these empty. Use "Find 15-minute series" to see what Kalshi lists if a name ever changes. An asset with no matching open contract simply never trades.'}),
+      h('p',{class:'mute',text:'Normally leave these empty. If Kalshi ever renames a series, use "Find 15-minute series" to see what it lists.'}),
       h('div',{class:'grid'},all.map(function(a){var i=ins[a]=h('input',{placeholder:'default',value:sm[a]||''});return h('div',null,h('label',{text:a}),i)})),
       h('p',{class:'row'},h('button',{class:'btn',text:'Save',onclick:function(){var m={};all.forEach(function(a){if(ins[a].value.trim())m[a]=ins[a].value.trim()});act('/settings',{method:'POST',body:{seriesMap:m}},'Saved')}}),h('button',{class:'btn gray',text:'Find 15-minute series',onclick:function(){act('/discover').then(function(r){found.textContent='';found.appendChild(h('div',{class:'scroll'},h('table',null,h('tbody',null,r.series.map(function(x){return h('tr',null,h('td',{text:x.ticker}),h('td',{text:x.title||''}))})))))})}})),found));
     root.appendChild(h('div',{class:'card'},h('button',{class:'btn gray',text:'Sign out',onclick:function(){api('/logout',{method:'POST'}).then(showLogin)}})));
