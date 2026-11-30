@@ -415,8 +415,7 @@ function vBots(){
         return d;
       }
       var demoOn=chk('demoOn');demoOn.checked=!!cfg.demo;
-      var demoBlock=h('div',{style:'margin-top:10px'},h('label',{class:'chk',style:'font-weight:600'},demoOn,'Demo mode (no real orders)'),
-        h('small',{style:'display:block;margin:2px 0 8px',text:'Same rules on live prices, but no real orders. Results stay on this bot\'s own page, never in account totals. The mode can only be changed while the bot is off with no open trades. Not available for combos.'}));
+      var demoBlock=h('div',{style:'margin-top:10px'},h('label',{class:'chk',style:'font-weight:600'},demoOn,'Demo mode (no real orders)'));
       var fName=field('Name',name);
       fTrade=field('Asset to trade',tradeSel,'The one asset it buys. Other checked assets only confirm direction.');
       var fAmount=field('Trade amount ($)',num('tradeAmount'),'Buys whole contracts only (fees extra). Below one contract\'s price, nothing is bought.');
@@ -487,7 +486,7 @@ function vBots(){
           field('Minutes at the end of the contract to watch',num('comboWindowMin',1,1),'Every asset must be in range at some point in these final minutes.'),
           field('Highest combo cost (% of the payout)',num('comboMaxCost',100,1),'Buys only at or under this price. Three assets at 98% each cost about 95% to 96%.')),
         h('label',{text:'Assets in the combo'}),comboBoxes);
-      f.appendChild(section('basics','The basics',true,[h('div',{class:'grid'},fName,fTrade,fAmount,fMaxPos),demoBlock]));
+      f.appendChild(section('basics','The basics',true,[demoBlock,h('div',{class:'grid',style:'margin-top:10px'},fName,fTrade,fAmount,fMaxPos)]));
       // everything that decides when a trade is sold sits together: the stop loss and the settings that refine it, take profit, and the estimate exit
       f.appendChild(section('exits','Stop loss and take profit',true,[
         h('div',{class:'grid'},fStop,fTake),
