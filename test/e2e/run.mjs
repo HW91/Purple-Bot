@@ -450,6 +450,10 @@ try {
     await page.click("nav >> text=AI");
     const runOv = page.locator("button:text('Run overview for today so far')");
     await runOv.waitFor({ timeout: 15000 });
+    await page.click("summary:text('Daily overview')");
+    ok("the Daily overview folds away behind its arrow", !(await runOv.isVisible()));
+    await page.click("summary:text('Daily overview')");
+    ok("and opens again", await runOv.isVisible());
     await runOv.click();
     const armedText = await page.locator("button:text('Tap again to run it')").count();
     ok("the Run overview button asks for a second tap instead of running at once", armedText === 1);

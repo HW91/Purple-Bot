@@ -871,8 +871,12 @@ function vAI(){
     runBtn.disabled=true;runBtn.textContent='Running… (can take up to a minute)';
     act('/analyze',{method:'POST'}).then(function(){loadAna()}).catch(function(){}).then(function(){runBtn.disabled=false;runBtn.textContent=runLabel});
   }});
-  root.appendChild(h('div',{class:'card'},h('h2',{text:'Daily overview (AI, advisory only)'}),
-    h('p',{class:'mute',text:'Written once a day, after midnight Eastern, for the day that just ended. It skips trade-by-trade recaps and looks at what is hard to see by eye: what blocked trades, whether stop loss and take profit helped in hindsight, which hours were reliable, and what is worth testing.'}),runBtn,ana));
+  // the whole section folds away behind its arrow (open by default; the browser remembers how you left it)
+  var dailySec=h('details',{class:'card',open:true},h('summary',{style:'cursor:pointer;font-weight:600;font-size:18px'},'Daily overview (AI, advisory only)'),
+    h('p',{class:'mute',text:'Written once a day, after midnight Eastern, for the day that just ended. It skips trade-by-trade recaps and looks at what is hard to see by eye: what blocked trades, whether stop loss and take profit helped in hindsight, which hours were reliable, and what is worth testing.'}),runBtn,ana);
+  try{var dsv=localStorage.getItem('pb_sec_daily');if(dsv!==null)dailySec.open=dsv==='1'}catch(e){}
+  dailySec.addEventListener('toggle',function(){try{localStorage.setItem('pb_sec_daily',dailySec.open?'1':'0')}catch(e){}});
+  root.appendChild(dailySec);
   var box=h('div',{class:'card'},h('h2',{text:'AI chat'}),h('div',{class:'row'},h('button',{class:'btn gray',text:'New chat',onclick:function(){cur=null;exs=[];exI=0;renderThread();renderConvs()}}),h('label',{class:'chk',text:'About: '},botSel)),convs,inputWrap,h('p',null,h('button',{class:'btn',text:'Send',onclick:send}),h('small',{text:'  The AI explains and recommends. It cannot change settings, start/stop bots, or place orders — you apply any change yourself.'})));
   root.appendChild(box);
   function loadAna(){api('/analyses').then(function(a){ana.textContent='';if(!a.length)ana.appendChild(h('div',{class:'mute',text:'No overview yet. The first one is written after midnight Eastern, or press the button to run one for today so far.'}));a.forEach(function(x,i){ana.appendChild(h('details',{open:i===0},h('summary',{text:when(x.ts)}),h('div',{class:'msg',text:x.text})))})})}
