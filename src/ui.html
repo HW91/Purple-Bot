@@ -486,7 +486,14 @@ function vBots(){
           field('Minutes at the end of the contract to watch',num('comboWindowMin',1,1),'Every asset must be in range at some point in these final minutes.'),
           field('Highest combo cost (% of the payout)',num('comboMaxCost',100,1),'Buys only at or under this price. Three assets at 98% each cost about 95% to 96%.')),
         h('label',{text:'Assets in the combo'}),comboBoxes);
-      f.appendChild(section('basics','The basics',true,[demoBlock,h('div',{class:'grid',style:'margin-top:10px'},fName,fTrade,fAmount,fMaxPos)]));
+      f.appendChild(section('basics','The basics',true,[demoBlock,h('div',{class:'grid',style:'margin-top:10px'},fName,fTrade)]));
+      // everything that decides when a trade is opened sits together: how much and how many, the price and timing rules, then the smarter rules
+      f.appendChild(section('entry','Entry: when and how much to buy',true,[
+        h('div',{class:'grid'},fAmount,fMaxPos,fEntries,fCool,fTrades),
+        h('div',{class:'mute',style:'font-weight:600;margin:12px 0 4px',text:'Price and timing'}),
+        h('div',{class:'grid'},fSide,fRange,fDelay,fMinRem,fSpread,fAgree),agreeBox,
+        h('div',{class:'mute',style:'font-weight:600;margin:12px 0 4px',text:'Smarter rules (all optional)'}),
+        h('div',{class:'grid'},fEdge,fEdgeN,fModel,fPivot,fFlow,fFlowWin,fFlowRatio),windowsBlock]));
       // everything that decides when a trade is sold sits together: the stop loss and the settings that refine it, take profit, and the estimate exit
       f.appendChild(section('exits','Stop loss and take profit',true,[
         h('div',{class:'grid'},fStop,fTake),
@@ -494,9 +501,7 @@ function vBots(){
         h('div',{class:'grid'},fStopHold,fStopLast,fStopMoney,fStopMoneyPct,fStopMoneyMin),
         h('div',{class:'mute',style:'font-weight:600;margin:12px 0 4px',text:'Other exit'}),
         h('div',{class:'grid'},fEdgeExit)]));
-      f.appendChild(section('enter','When to enter',false,[h('div',{class:'grid'},fSide,fRange,fDelay,fMinRem,fSpread,fAgree),agreeBox]));
-      f.appendChild(section('smart','Smarter entry rules',false,[h('div',{class:'grid'},fEdge,fEdgeN,fModel,fPivot,fFlow,fFlowWin,fFlowRatio),windowsBlock]));
-      f.appendChild(section('limits','Limits',false,[h('div',{class:'grid'},fTrades,fLoss,fInvest,fEntries,fCool)]));
+      f.appendChild(section('limits','Daily limits',false,[h('div',{class:'grid'},fLoss,fInvest)]));
       f.appendChild(section('combo','Combo',false,[comboBlock]));
       f.appendChild(section('notify','Notifications',false,[h('div',{class:'grid'},fNotify,fStreak)]));
       showSingleFields();
