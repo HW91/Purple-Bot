@@ -513,10 +513,12 @@ try {
     await page.click("button:text-is('+ New bot')");
     await page.waitForSelector("label:text-is('Asset to trade')", { timeout: 15000 });
     // the form is grouped by subject: the settings used most are in "The basics", open; the rest fold away
-    const basicsVisible = await Promise.all(["Name", "Asset to trade", "Trade amount ($)", "Stop loss ($ per position)", "Take profit ($ per position)", "Max simultaneous positions"].map((t) => page.locator(`label:text-is('${t}')`).first().isVisible()));
+    const basicsVisible = await Promise.all(["Name", "Asset to trade", "Trade amount ($)", "Stop loss ($)", "Take profit ($)", "Max simultaneous positions"].map((t) => page.locator(`label:text-is('${t}')`).first().isVisible()));
     const sideHiddenAtFirst = !(await page.locator("label:text-is('Side to bet')").first().isVisible());
     const sectionTitles = await page.evaluate(() => [...document.querySelectorAll("details.sec > summary")].map((x) => x.textContent));
-    ok("the bot form starts with The basics open (name, asset, trade amount, stop loss, take profit) and the other sections folded, in order by subject", basicsVisible.every(Boolean) && sideHiddenAtFirst && JSON.stringify(sectionTitles) === JSON.stringify(["The basics", "When to enter", "Smarter entry rules", "Several trades and exits", "Limits", "Combo", "Notifications"]), JSON.stringify({ basicsVisible, sideHiddenAtFirst, sectionTitles }));
+    ok("the bot form starts with The basics and the stop-loss section open (name, asset, trade amount, stop loss and its conditions together, take profit) and the other sections folded, in order by subject", basicsVisible.every(Boolean) && sideHiddenAtFirst && JSON.stringify(sectionTitles) === JSON.stringify(["The basics", "Stop loss and take profit", "When to enter", "Smarter entry rules", "Limits", "Combo", "Notifications"]), JSON.stringify({ basicsVisible, sideHiddenAtFirst, sectionTitles }));
+    const stopTogether = await page.evaluate(() => { const sec = [...document.querySelectorAll("details.sec")].find((d) => d.textContent.includes("Stop loss ($)")); const t = sec ? sec.textContent : ""; return ["Take profit ($)", "Sell only if the loss lasts", "Never sell in the last", "Sell only when the money reverses", "Reversal: opposing money", "Reversal: average the previous"].every((x) => t.includes(x)); });
+    ok("the stop loss and every setting that refines it (hold time, last seconds, money reversal) are in one section", stopTogether);
     await page.evaluate(() => document.querySelectorAll("details.sec").forEach((d) => (d.open = true)));
     const list = await page.locator("label:text-is('Asset to trade')").locator("..").locator("select").evaluate((sel) => [...sel.querySelectorAll("optgroup")].map((g) => ({ group: g.label, options: [...g.querySelectorAll("option")].map((o) => o.value) })));
     const sorted = (a) => a.every((v, i) => i === 0 || a[i - 1] <= v);
