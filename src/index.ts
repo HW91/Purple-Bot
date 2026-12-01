@@ -383,7 +383,7 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
     if (!row) return err("Bot not found", 404);
     const isDemo = await viewDemo(env, id); // this bot's own results: demo trades for a demo bot, real trades for a real one
     const closed = (await env.DB.prepare(`SELECT * FROM positions WHERE status != 'open' AND demo = ${isDemo} AND bot_id = ? ORDER BY closed_ts DESC LIMIT 100`).bind(id).all()).results;
-    return json({ bot: rowToBot(row), ...(await plSummary(env, id, parseRange(url))), closed, demoBalance: isDemo ? await demoBalance(env) : null });
+    return json({ bot: rowToBot(row), rules: describeBotRules(rowToBot(row).config), ...(await plSummary(env, id, parseRange(url))), closed, demoBalance: isDemo ? await demoBalance(env) : null });
   }
 
   // ---------------- trades / performance / logs

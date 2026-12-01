@@ -359,9 +359,21 @@ try {
     const openGroup = dashText.slice(dashText.indexOf("Open trades"), dashText.indexOf("Closed trades: profit/loss after fees"));
     ok("the two open-trade numbers sit next to each other", openGroup.includes("Open now") && openGroup.includes("Profit/loss on open trades (if closed now)"));
     await page.screenshot({ path: "/tmp/claude-0/-home-user/82a96742-dc5a-5f59-b9da-e70bb4f29f5a/scratchpad/dash.png", fullPage: true });
+    ok("there is no Bots tab any more", (await page.locator("nav button:text-is('Bots')").count()) === 0);
+    ok("each Dashboard bot card has Start and Stop buttons and the move arrows, and Stop and Close All is not there", (await page.locator("button:text-is('Start Bot')").count()) >= 1 && (await page.locator("button:text-is('Stop — No New Trades')").count()) >= 1 && (await page.locator("button:text-is('▲')").count()) >= 1 && (await page.locator("button:text-is('Stop and Close All Positions')").count()) === 0 && (await page.locator("button:text-is('+ New bot')").count()) === 1);
+    const firstCard = page.locator("details.card").filter({ has: page.locator("button.link") }).first();
+    await firstCard.locator("summary").evaluate((el) => el.click());
+    ok("a Dashboard bot card folds away behind its arrow, leaving its name line", !(await firstCard.locator("text=Signal:").isVisible()) && (await firstCard.locator("button.link").isVisible()));
+    await firstCard.locator("summary").evaluate((el) => el.click());
+    ok("and opens again", await firstCard.locator("text=Signal:").isVisible());
     await page.click("button.link >> nth=0");
     await page.waitForSelector("text=Profit / loss — this bot only", { timeout: 15000 });
     ok("tapping a bot opens its own profit/loss page", true);
+    const botPageText = await page.textContent("#main");
+    ok("the bot's page has Stop and Close All, Edit, Duplicate and Delete, and its settings in plain sentences", ["Stop and Close All Positions", "Edit", "Duplicate", "Delete", "Settings", "• Real-money bot", "Only enters when the side it buys is priced between"].every((t) => botPageText.includes(t)), botPageText.slice(0, 300));
+    await page.locator("summary:text('Completed trades')").evaluate((el) => el.click());
+    ok("a section of the bot's page folds away behind its title", !(await page.locator("details.card:has(summary:text('Completed trades')) table").first().isVisible().catch(() => false)));
+    await page.locator("summary:text('Completed trades')").evaluate((el) => el.click());
     await page.screenshot({ path: "/tmp/claude-0/-home-user/82a96742-dc5a-5f59-b9da-e70bb4f29f5a/scratchpad/bot.png", fullPage: true });
     await page.reload();
     await page.waitForSelector("text=Profit / loss — this bot only", { timeout: 15000 });
@@ -496,7 +508,9 @@ try {
     await page.waitForSelector("text=Question 2 of 3", { timeout: 15000 });
     ok("Previous shows the one before it, still alone", (await page.locator(".msg.user").count()) === 1 && (await page.locator(".msg.user").first().textContent()) === "Multi question two");
     // bot form: the edge rule hides the fields it does not use, and the range rule hides the edge fields
-    await page.click("nav >> text=Bots");
+    await page.click("nav >> text=Dashboard");
+    await page.waitForSelector("button.link", { timeout: 15000 });
+    await page.click("button.link >> nth=0");
     await page.locator("button:text-is('Edit')").first().click();
     await page.waitForSelector("label:text-is('Side to bet')", { state: "attached", timeout: 15000 });
     await page.evaluate(() => document.querySelectorAll("details.sec").forEach((d) => (d.open = true)));
@@ -505,7 +519,7 @@ try {
     const sideOptions = await page.locator("label:text-is('Side to bet')").locator("..").locator("select").evaluate((sel) => [...sel.options].map((o) => o.text));
     ok("every setting is on the one bot form: no Entry rule choice, the Edge settings sit beside the Probability ones, and Side to bet has High, Low and Either", all.entryRule === 0 && all.side && all.prob && all.agree && all.money && all.edge && all.samples && sideOptions.length === 3 && sideOptions[0] === "High probability" && sideOptions[1] === "Low probability" && /^Either/.test(sideOptions[2]), JSON.stringify({ all, sideOptions }));
     // one New bot button; any asset from a single list: metals first (A to Z), then cryptocurrencies (A to Z); agreement is a number, 0 = off
-    await page.click("nav >> text=Bots");
+    await page.click("nav >> text=Dashboard");
     await page.waitForSelector("button:text-is('▲')", { timeout: 15000 });
     ok("each bot has Move up and Move down arrows, and the first bot's up arrow is greyed out", (await page.locator("button:text-is('▲')").count()) >= 1 && (await page.locator("button:text-is('▲')").first().isDisabled()) && (await page.locator("button:text-is('▼')").count()) === (await page.locator("button:text-is('▲')").count()));
     ok("there is one New bot button (no separate crypto and metals buttons)", (await page.locator("button:text-is('+ New bot')").count()) === 1 && (await page.locator("button:text('New crypto bot')").count()) === 0);
@@ -546,10 +560,12 @@ try {
     ok("the regrouped bot form saves what was typed (name and trade amount)", !!layoutBot && layoutBot.config.tradeAmount === 7 && layoutBot.config.stopLossOn !== undefined, JSON.stringify(layoutBot?.config?.tradeAmount));
     if (layoutBot) await api(`/bots/${layoutBot.id}`, "DELETE");
     // saving an edited bot returns the page to where it was when the editor was opened (it used to jump to the bottom)
+    await page.waitForSelector("button.link", { timeout: 15000 });
+    await page.click("button.link >> nth=0");
     await page.waitForSelector("button:text-is('Edit')", { timeout: 15000 });
     await page.evaluate(() => window.scrollTo(0, 300));
     const scrollBefore = await page.evaluate(() => window.scrollY);
-    await page.locator("button:text-is('Edit')").nth(1).evaluate((el) => el.click()); // a click that does not scroll by itself
+    await page.locator("button:text-is('Edit')").first().evaluate((el) => el.click()); // a click that does not scroll by itself
     await page.waitForSelector("details.sec", { state: "attached", timeout: 15000 });
     await page.click("button:text-is('Save')");
     await page.waitForSelector("details.sec", { state: "detached", timeout: 15000 });
