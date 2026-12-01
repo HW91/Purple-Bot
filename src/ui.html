@@ -284,8 +284,9 @@ function vDash(){
           h('div',{class:'mute',style:'margin-top:8px',text:'Signal: '+st.reason+(b.config.agreeCount>0?'  (up '+st.up+' / down '+st.down+', need '+b.config.agreeCount+')':'')}),
           b.range?h('div',{class:b.range.pnl<0?'r':b.range.pnl>0?'g':'mute',style:'font-weight:600;margin-top:4px',text:rangeP.label()+': '+usd(b.range.pnl)+' after fees ('+b.range.trades+(b.range.trades===1?' trade':' trades')+')'}):h('div',{class:'mute',style:'margin-top:4px',text:'Tap the bot name for its settings and trades.'}),
           h('div',{class:'row',style:'margin-top:10px'},botButtons(b,after,false),
-            h('button',{class:'btn gray',text:'▲',title:'Move this bot up the list',disabled:idx===0,onclick:function(){act('/bots/'+b.id+'/move',{method:'POST',body:{direction:'up'}}).then(after)}}),
-            h('button',{class:'btn gray',text:'▼',title:'Move this bot down the list',disabled:idx===bots.length-1,onclick:function(){act('/bots/'+b.id+'/move',{method:'POST',body:{direction:'down'}}).then(after)}})));
+            h('span',{style:'display:inline-flex;gap:8px;white-space:nowrap'},
+              h('button',{class:'btn gray',text:'▲',title:'Move this bot up the list',disabled:idx===0,onclick:function(){act('/bots/'+b.id+'/move',{method:'POST',body:{direction:'up'}}).then(after)}}),
+              h('button',{class:'btn gray',text:'▼',title:'Move this bot down the list',disabled:idx===bots.length-1,onclick:function(){act('/bots/'+b.id+'/move',{method:'POST',body:{direction:'down'}}).then(after)}}))));
         var saved=null;try{saved=localStorage.getItem('pb_card_'+b.id)}catch(e){}
         d.open=saved!=='0';
         d.addEventListener('toggle',function(){try{localStorage.setItem('pb_card_'+b.id,d.open?'1':'0')}catch(e){}});
@@ -308,7 +309,7 @@ function tile(label,value,cls){return h('div',{class:'tile'},h('small',{text:lab
 function botButtons(b,after,withClose){
   return [
     h('button',{class:'btn green',disabled:b.enabled,text:'Start Bot',onclick:function(){act('/bots/'+b.id+'/start',{method:'POST'},'Bot started').then(after)}}),
-    h('button',{class:'btn amber',disabled:!b.enabled,text:'Stop — No New Trades',onclick:function(){act('/bots/'+b.id+'/stop',{method:'POST'},'Stopped: no new trades').then(after)}}),
+    h('button',{class:'btn amber',disabled:!b.enabled,text:'Stop Bot',onclick:function(){act('/bots/'+b.id+'/stop',{method:'POST'},'Stopped: no new trades').then(after)}}),
     withClose?h('button',{class:'btn red',text:'Stop and Close All Positions',onclick:function(){if(confirm('Stop this bot and try to close all of its open positions?'))act('/bots/'+b.id+'/stop-close',{method:'POST'},'Closing positions…').then(after)}}):null
   ];
 }
