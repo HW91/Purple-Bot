@@ -47,8 +47,9 @@ canvas{width:100%;height:320px;background:var(--bg);border:1px solid var(--line)
 .login{max-width:340px;margin:12vh auto}
 small{color:var(--mute)}
 .hidden{display:none}
-.tile{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
-.tile .big{font-size:20px;font-weight:600;margin-top:2px}
+.grid.tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.tile .big{font-size:18px;font-weight:600;margin-top:2px}
 a.chatlink{color:var(--text);text-decoration:underline;font-weight:600}
 @media (prefers-color-scheme:dark){a.chatlink{color:#fff}}
 .link{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
@@ -302,7 +303,7 @@ function vDash(){
   function refresh(){return api('/live').then(function(l){live=l;updateHeader();kept(draw)()}).catch(function(){})}
   refresh();pollTimer=setInterval(refresh,5000);
 }
-function tileGroup(title,tiles){return h('div',{style:'margin-top:12px'},h('div',{class:'mute',style:'font-weight:600;margin-bottom:6px',text:title}),h('div',{class:'grid'},tiles))}
+function tileGroup(title,tiles){return h('div',{style:'margin-top:12px'},h('div',{class:'mute',style:'font-weight:600;margin-bottom:6px',text:title}),h('div',{class:'grid tiles'},tiles))}
 function tile(label,value,cls){return h('div',{class:'tile'},h('small',{text:label}),h('div',{class:'big '+(cls||''),text:value}))}
 function botButtons(b,after,withClose){
   return [
