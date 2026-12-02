@@ -441,6 +441,7 @@ try {
     await page.waitForTimeout(800);
     const doneRows = await page.locator(".card:has(h2:text-is('Completed trades')) tbody tr").count();
     ok("choosing a bot on the Trades tab limits the hours table and the completed trades to that bot", doneRows === Math.min(100, botSum.all.trades), JSON.stringify({ doneRows, bot: botSum.all.trades }));
+    ok("the completed trades table on the Trades tab has a Bot column showing the bot's name", (await page.locator(".card:has(h2:text-is('Completed trades')) th:text-is('Bot')").count()) === 1 && (await page.locator(".card:has(h2:text-is('Completed trades')) tbody tr td:nth-child(2)").first().textContent()) === "Bot One");
     await page.locator("#main select").first().selectOption({ index: 0 });
     await page.waitForTimeout(800);
     ok("time-of-day table shows only your trades: wins, losses, win %, loss %, P/L (no reversal columns)", ["Hour (ET)", "Trades", "Wins", "Losses", "Win %", "Loss %", "P/L"].every((t) => todText.includes(t)) && !todText.includes("Reached 80%") && !todText.includes("Then lost") && !todText.includes("reversals"), todText.slice(0, 250));

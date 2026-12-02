@@ -663,7 +663,8 @@ function vTrades(){
   var root=$('#main');
   var sel=h('select',null,h('option',{value:'',text:'All bots'}));
   var perf=h('div'),open=h('div'),hist=h('div');
-  api('/bots').then(function(b){b.forEach(function(x){sel.appendChild(h('option',{value:x.id,text:x.name}))})});
+  var names={};
+  var botsReady=api('/bots').then(function(b){b.forEach(function(x){names[x.id]=x.name;sel.appendChild(h('option',{value:x.id,text:x.name}))})}).catch(function(){});
   var hoursC=hoursCard(function(){return sel.value});
   // every number on this page follows the bot chosen here (the Edge report is the exception: it describes the market's price history, not any bot's trades)
   sel.addEventListener('change',function(){loadPerf();hoursC.reload();loadPos()});
@@ -681,10 +682,10 @@ function vTrades(){
     perf.appendChild(grp('By asset',p.byAsset));perf.appendChild(grp('By bot / strategy',p.byBot.map(function(x){var b=botsCache.find(function(y){return y.id===x.key});return Object.assign({},x,{key:b?b.name+' ('+b.strategy+')':x.key})})));perf.appendChild(grp('By entry probability range',p.byProbRange));perf.appendChild(grp('By contract duration',p.byDuration));perf.appendChild(grp('YES versus NO',p.byOutcome));perf.appendChild(grp('By how the trade ended',p.byExitReason));
   })}
   loadPerf();
-  function loadPos(){api('/positions?limit=100'+(sel.value?'&bot='+sel.value:'')).then(function(r){
+  function loadPos(){Promise.all([api('/positions?limit=100'+(sel.value?'&bot='+sel.value:'')),botsReady]).then(function(rr){var r=rr[0];
     open.textContent='';hist.textContent='';
     open.appendChild(h('div',{class:'card'},h('h2',{text:'Open positions'}),r.open.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['Opened','Asset','Side','Qty','Entry','Fav min / max','Closes'].map(function(x){return h('th',{text:x})}))),h('tbody',null,r.open.map(function(p){return h('tr',null,h('td',{text:when(p.opened_ts)}),h('td',{text:p.asset}),h('td',{text:p.outcome.toUpperCase()}),h('td',{text:p.open_qty}),h('td',{text:p.avg_entry!=null?p.avg_entry.toFixed(3):'—'}),h('td',{text:pct(p.fav_min)+' / '+pct(p.fav_max)}),h('td',{text:when(p.market_close_ts)}))})))):h('div',{class:'mute',text:'None'})));
-    hist.appendChild(h('div',{class:'card'},h('h2',{text:'Completed trades'}),r.closed.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['Closed','Asset','Side','Qty','Entry','Amount','Entry prob','Exit prob','Fav min / max','Agree','How','Result','P/L'].map(function(x){return h('th',{text:x})}))),h('tbody',null,r.closed.map(function(p){return h('tr',null,h('td',{text:when(p.closed_ts)}),h('td',{text:p.asset}),h('td',{text:p.outcome.toUpperCase()}),h('td',{text:p.entry_qty}),h('td',{text:p.avg_entry!=null?p.avg_entry.toFixed(3):'—'}),h('td',{text:usd(p.entry_cost)}),h('td',{text:pct(p.entry_prob)}),h('td',{text:pct(p.exit_prob)}),h('td',{text:pct(p.fav_min)+' / '+pct(p.fav_max)}),h('td',{text:p.agree_count==null?'—':p.agree_count}),h('td',{text:p.close_reason||''}),h('td',{text:p.result||''}),h('td',{class:pnlCls(p.realized_pnl),text:usd(p.realized_pnl)}))})))):h('div',{class:'mute',text:'No completed trades yet'})));
+    hist.appendChild(h('div',{class:'card'},h('h2',{text:'Completed trades'}),r.closed.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['Closed','Bot','Asset','Side','Qty','Entry','Amount','Entry prob','Exit prob','Fav min / max','Agree','How','Result','P/L'].map(function(x){return h('th',{text:x})}))),h('tbody',null,r.closed.map(function(p){return h('tr',null,h('td',{text:when(p.closed_ts)}),h('td',{text:names[p.bot_id]||'(deleted bot)'}),h('td',{text:p.asset}),h('td',{text:p.outcome.toUpperCase()}),h('td',{text:p.entry_qty}),h('td',{text:p.avg_entry!=null?p.avg_entry.toFixed(3):'—'}),h('td',{text:usd(p.entry_cost)}),h('td',{text:pct(p.entry_prob)}),h('td',{text:pct(p.exit_prob)}),h('td',{text:pct(p.fav_min)+' / '+pct(p.fav_max)}),h('td',{text:p.agree_count==null?'—':p.agree_count}),h('td',{text:p.close_reason||''}),h('td',{text:p.result||''}),h('td',{class:pnlCls(p.realized_pnl),text:usd(p.realized_pnl)}))})))):h('div',{class:'mute',text:'No completed trades yet'})));
   })}
   loadPos();
 }
