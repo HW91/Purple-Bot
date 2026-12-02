@@ -388,8 +388,12 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
 
   // ---------------- trades / performance / logs
   if (path === "/api/positions" && m === "GET") {
-    const open = (await env.DB.prepare("SELECT * FROM positions WHERE status='open' AND demo = 0 ORDER BY opened_ts DESC").all()).results; // real trades only; a demo bot's trades are on that bot's own page
-    const closed = (await env.DB.prepare("SELECT * FROM positions WHERE status!='open' AND demo = 0 ORDER BY closed_ts DESC LIMIT ?").bind(Math.min(Number(url.searchParams.get("limit") ?? 200), 1000)).all()).results;
+    // all bots: real trades only (a demo bot's trades are on that bot's own page); one bot (?bot=): that bot's own trades, demo or real
+    const botId = url.searchParams.get("bot");
+    const dm = await viewDemo(env, botId);
+    const who = botId ? " AND bot_id = ?" : "";
+    const open = (await env.DB.prepare(`SELECT * FROM positions WHERE status='open' AND demo = ${dm}${who} ORDER BY opened_ts DESC`).bind(...(botId ? [botId] : [])).all()).results;
+    const closed = (await env.DB.prepare(`SELECT * FROM positions WHERE status!='open' AND demo = ${dm}${who} ORDER BY closed_ts DESC LIMIT ?`).bind(...(botId ? [botId] : []), Math.min(Number(url.searchParams.get("limit") ?? 200), 1000)).all()).results;
     return json({ open, closed });
   }
   if (path === "/api/orders" && m === "GET") return json((await env.DB.prepare("SELECT * FROM orders ORDER BY created_ts DESC LIMIT ?").bind(Math.min(Number(url.searchParams.get("limit") ?? 100), 500)).all()).results);
@@ -464,6 +468,8 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
   if (path === "/api/hours" && m === "GET") {
     const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? 7) || 7, 1), 30);
     const asset = (url.searchParams.get("asset") ?? "").toUpperCase();
+    const hourBot = url.searchParams.get("bot"); // only this bot's trades (the contract counts are market data and do not depend on a bot)
+    const hourDemo = await viewDemo(env, hourBot);
     const since = Date.now() - days * 86_400_000;
     const etHour = (ms: number) => Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(ms)));
     const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, contracts: 0, settled: 0, reached: 0, reversed: 0, trades: 0, wins: 0, losses: 0, pnl: 0 }));
@@ -490,8 +496,8 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
       if (settled) h.reversed += (yesTouch && r.result === "no" ? 1 : 0) + (noTouch && r.result === "yes" ? 1 : 0);
     }
     const trades = (
-      await env.DB.prepare("SELECT opened_ts, realized_pnl, result FROM positions WHERE status != 'open' AND demo = 0 AND realized_pnl IS NOT NULL AND opened_ts >= ?" + (asset ? " AND asset = ?" : ""))
-        .bind(...(asset ? [since, asset] : [since]))
+      await env.DB.prepare(`SELECT opened_ts, realized_pnl, result FROM positions WHERE status != 'open' AND demo = ${hourDemo} AND realized_pnl IS NOT NULL AND opened_ts >= ?` + (asset ? " AND asset = ?" : "") + (hourBot ? " AND bot_id = ?" : ""))
+        .bind(...(asset ? [since, asset] : [since]), ...(hourBot ? [hourBot] : []))
         .all<{ opened_ts: number; realized_pnl: number; result: string }>()
     ).results;
     for (const t of trades) {

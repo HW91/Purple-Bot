@@ -310,6 +310,9 @@ try {
   ok("a bot's own page takes the date range too (its own trades only)", !!botRange.range && botRange.range.trades === botSum.all.trades, JSON.stringify(botRange.range));
   const botsR = (await api("/bots?from=2000-01-01&to=2100-01-01")).j;
   ok("the bot list carries each bot's profit/loss for the chosen dates (none without dates)", botsR.length > 0 && botsR.every((b) => b.range && typeof b.range.pnl === "number") && (await api("/bots")).j.every((b) => b.range === null));
+  const posBot = (await api(`/positions?limit=100&bot=${bot1}`)).j;
+  ok("the positions list can be limited to one bot", posBot.closed.length > 0 && posBot.closed.every((p) => p.bot_id === bot1) && posBot.open.every((p) => p.bot_id === bot1));
+  ok("the time-of-day trade numbers can be limited to one bot", (await api(`/hours?days=30&bot=${bot1}`)).j.trades === botSum.all.trades);
   ok("per-bot totals add up to the account total", Math.abs(((await api("/bots")).j.reduce((s, b) => s + b.perf.pnl, 0)) - acctSum.all.pnl) < 0.011);
 
   // ---- I3. the real dashboard page in a real browser: account card, tap into a bot
@@ -427,6 +430,14 @@ try {
     await todCard.locator("select").first().selectOption("30");
     await todCard.locator("th:text('Win %')").first().waitFor({ timeout: 15000 });
     const todText = await todCard.textContent();
+    // choosing a bot in "Performance for" limits every trade number on the page (hours table, open and completed trades) to that bot
+    await page.locator("#main select").first().selectOption({ label: "Bot One" });
+    await page.waitForSelector(`text=${botSum.all.trades} of your completed trades`, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const doneRows = await page.locator(".card:has(h2:text-is('Completed trades')) tbody tr").count();
+    ok("choosing a bot on the Trades tab limits the hours table and the completed trades to that bot", doneRows === Math.min(100, botSum.all.trades), JSON.stringify({ doneRows, bot: botSum.all.trades }));
+    await page.locator("#main select").first().selectOption({ index: 0 });
+    await page.waitForTimeout(800);
     ok("time-of-day table shows only your trades: wins, losses, win %, loss %, P/L (no reversal columns)", ["Hour (ET)", "Trades", "Wins", "Losses", "Win %", "Loss %", "P/L"].every((t) => todText.includes(t)) && !todText.includes("Reached 80%") && !todText.includes("Then lost") && !todText.includes("reversals"), todText.slice(0, 250));
     ok("time-of-day table lists every hour of the day (24 rows), empty hours shown as 0 trades, a dash and $0.00", (await todCard.locator("tbody tr").count()) === 24 && (await todCard.locator("tbody tr").first().textContent()).includes("12 AM") && (await todCard.locator("tbody tr").last().textContent()).includes("11 PM"));
     // Edge report on the Trades tab: how often each price level won, with the edge of buying either side
