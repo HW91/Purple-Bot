@@ -260,6 +260,11 @@ async function route(req: Request, env: Env, url: URL, path: string): Promise<Re
     await engine(env).credentialsChanged();
     return json({ ok: true });
   }
+  // When each asset we have a bot for (demo or real) had contracts over the last 7 days
+  if (path === "/api/schedule" && m === "GET") {
+    const assets = [...new Set((await loadBots(env)).map((b) => b.config.tradeAsset))];
+    return json({ week: assets.length ? await engine(env).tradingWeek(assets) : [] });
+  }
   if (path === "/api/discover" && m === "GET") {
     const c = await kalshiClient(env);
     if (!c) return err("Connect Kalshi first");

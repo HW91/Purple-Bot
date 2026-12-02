@@ -313,6 +313,8 @@ try {
   const posBot = (await api(`/positions?limit=100&bot=${bot1}`)).j;
   ok("the positions list can be limited to one bot", posBot.closed.length > 0 && posBot.closed.every((p) => p.bot_id === bot1) && posBot.open.every((p) => p.bot_id === bot1));
   ok("the time-of-day trade numbers can be limited to one bot", (await api(`/hours?days=30&bot=${bot1}`)).j.trades === botSum.all.trades);
+  const wkAll = (await api("/schedule")).j.week;
+  ok("the weekly schedule lists each asset a bot trades, with the runs Kalshi had contracts open", Array.isArray(wkAll) && wkAll.length > 0 && wkAll.every((x) => x.runs === null || Array.isArray(x.runs)) && wkAll.some((x) => x.runs && x.runs.length > 0 && x.runs[0].to > x.runs[0].from), JSON.stringify(wkAll).slice(0, 300));
   ok("per-bot totals add up to the account total", Math.abs(((await api("/bots")).j.reduce((s, b) => s + b.perf.pnl, 0)) - acctSum.all.pnl) < 0.011);
 
   // ---- I3. the real dashboard page in a real browser: account card, tap into a bot
@@ -362,6 +364,9 @@ try {
     const openGroup = dashText.slice(dashText.indexOf("Open trades"), dashText.indexOf("Closed trades: profit/loss after fees"));
     ok("the two open-trade numbers sit next to each other", openGroup.includes("Open now") && openGroup.includes("Profit/loss on open trades (if closed now)"));
     await page.screenshot({ path: "/tmp/claude-0/-home-user/82a96742-dc5a-5f59-b9da-e70bb4f29f5a/scratchpad/dash.png", fullPage: true });
+    await page.waitForSelector("text=Trading hours, last 7 days (US Eastern)", { timeout: 20000 });
+    const mkText = await page.locator("#main").textContent();
+    ok("the Dashboard shows the week of trading hours instead of the 15-minute contract in Live markets", !(await page.locator("th:text-is('Contract')").count()) && !mkText.includes("closes ") && mkText.includes("Live markets"));
     ok("there is no Bots tab any more", (await page.locator("nav button:text-is('Bots')").count()) === 0);
     ok("each Dashboard bot card has Start and Stop buttons and the move arrows, and Stop and Close All is not there", (await page.locator("button:text-is('Start Bot')").count()) >= 1 && (await page.locator("button:text-is('Stop Bot')").count()) >= 1 && (await page.locator("button:text-is('▲')").count()) >= 1 && (await page.locator("button:text-is('Stop and Close All Positions')").count()) === 0 && (await page.locator("button:text-is('+ New bot')").count()) === 1);
     const arrowBoxes = await page.evaluate(() => { const u = [...document.querySelectorAll("button")].find((b) => b.textContent === "▲").getBoundingClientRect(); const d = [...document.querySelectorAll("button")].find((b) => b.textContent === "▼").getBoundingClientRect(); return { uTop: u.top, dTop: d.top, gap: d.left - u.right }; });

@@ -218,10 +218,10 @@ function updateHeader(){
 function vDash(){
   var root=$('#main');
   var lastBots=0,lastAcct=0,acctData=null,botsQ=null;
-  var banner=h('div'),acct=h('div'),mk=h('div'),bt=h('div'),pos=h('div');
+  var banner=h('div'),acct=h('div'),mk=h('div'),wk=h('div'),bt=h('div'),pos=h('div');
   // top to bottom: money picture, what is open right now, the bots that trade it, then the live market table
   var rangeP=rangePicker('Profit / loss for any dates',function(){lastBots=0;loadAcct();refresh()});
-  root.appendChild(banner);root.appendChild(acct);root.appendChild(rangeP.el);root.appendChild(pos);root.appendChild(bt);root.appendChild(mk);
+  root.appendChild(banner);root.appendChild(acct);root.appendChild(rangeP.el);root.appendChild(pos);root.appendChild(bt);root.appendChild(mk);root.appendChild(wk);
   function drawAcct(){
     acct.textContent='';
     var a=acctData;
@@ -267,11 +267,10 @@ function vDash(){
         h('td',{class:'g',text:closed?'—':pct(a.yes)}),
         h('td',{class:'r',text:closed?'—':pct(a.no)}),
         h('td',{text:closed?'—':(a.bid!=null?a.bid.toFixed(2)+' / '+a.ask.toFixed(2):'—')}),
-        h('td',{text:closed?'Closed or between periods'+(a.nextOpenTs?' — next opens '+when(a.nextOpenTs):' (no open contract found for '+a.series+')'):'Opened '+hm(a.openTs)+' · closes '+hm(a.closeTs)+' ('+dur(a.closeTs-live.now)+' left)'}),
         h('td',{class:'mute',text:a.quoteAgeMs==null?'':Math.round(a.quoteAgeMs/1000)+'s ago'}));
     });
     mk.textContent='';
-    mk.appendChild(h('div',{class:'card'},h('h2',{text:'Live markets'}),h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['Asset','YES (up)','NO (down)','Bid / Ask','Contract','Update'].map(function(x){return h('th',{text:x})}))),h('tbody',null,rows.length?rows:[h('tr',null,h('td',{colspan:6,class:'mute',text:'No assets tracked yet. Tap + New bot below, then Start it.'}))])))));
+    mk.appendChild(h('div',{class:'card'},h('h2',{text:'Live markets'}),h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['Asset','YES (up)','NO (down)','Bid / Ask','Update'].map(function(x){return h('th',{text:x})}))),h('tbody',null,rows.length?rows:[h('tr',null,h('td',{colspan:5,class:'mute',text:'No assets tracked yet. Tap + New bot below, then Start it.'}))])))));
     // bots
     function renderBots(bots){
       bt.textContent='';
@@ -301,7 +300,21 @@ function vDash(){
     pos.textContent='';
     pos.appendChild(h('div',{class:'card'},h('h2',{text:'Open positions'}),posTable(live.positions.filter(function(p){return !p.demo}))));
   }
-  function refresh(){return api('/live').then(function(l){live=l;updateHeader();kept(draw)()}).catch(function(){})}
+  // when each asset a bot trades had contracts over the last 7 days (loaded from Kalshi's recent contracts, asked again every 10 minutes at most)
+  var lastWeek=0;
+  function etFmt(ms){return new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ms)).replace(',','')}
+  function drawWeek(w){
+    wk.textContent='';if(!w.length)return;
+    var groups={},order=[];
+    w.forEach(function(x){
+      var lines=x.runs===null?['Could not load right now']:x.alwaysOpen?['Open all week, 24 hours a day']:x.runs.length?x.runs.map(function(r){return etFmt(r.from)+' → '+etFmt(r.to)}):['No contracts in the last 7 days'];
+      var k=lines.join('|');if(!groups[k]){groups[k]={assets:[],lines:lines};order.push(k)}groups[k].assets.push(x.asset);
+    });
+    wk.appendChild(h('div',{class:'card'},h('h2',{text:'Trading hours, last 7 days (US Eastern)'}),order.map(function(k){return h('div',{style:'margin-top:8px'},h('b',{text:groups[k].assets.join(', ')}),groups[k].lines.map(function(l){return h('div',{class:'mute',text:l})}))}),h('small',{class:'mute',text:'The times Kalshi had contracts open for each asset a bot trades.'})));
+  }
+  function loadWeek(){lastWeek=Date.now();api('/schedule').then(function(r){kept(drawWeek)(r.week)}).catch(function(){})}
+  loadWeek();
+  function refresh(){if(Date.now()-lastWeek>600000)loadWeek();return api('/live').then(function(l){live=l;updateHeader();kept(draw)()}).catch(function(){})}
   refresh();pollTimer=setInterval(refresh,5000);
 }
 function tileGroup(title,tiles){return h('div',{style:'margin-top:12px'},h('div',{class:'mute',style:'font-weight:600;margin-bottom:6px',text:title}),h('div',{class:'grid tiles'},tiles))}

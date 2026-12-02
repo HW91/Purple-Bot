@@ -157,6 +157,66 @@ export class Engine extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Date.now() + 200);
   }
 
+  /**
+   * When each asset's contracts were available over the last 7 days: Kalshi's own recent contracts for the asset's series, joined into
+   * unbroken runs (a gap of more than 5 minutes between two contracts ends a run). Saved for 6 hours per series so the dashboard
+   * does not ask Kalshi each time. Times are milliseconds; the dashboard shows them in US Eastern.
+   */
+  async tradingWeek(assets: string[]): Promise<Array<{ asset: string; series: string; contracts: number; alwaysOpen: boolean; runs: Array<{ from: number; to: number }> | null }>> {
+    const out: Array<{ asset: string; series: string; contracts: number; alwaysOpen: boolean; runs: Array<{ from: number; to: number }> | null }> = [];
+    const now = Date.now();
+    const windowStart = now - 7 * 86_400_000;
+    for (const asset of assets) {
+      const series = await this.seriesFor(asset);
+      const key = `week_${series}`;
+      let saved: { ts: number; contracts: number; spans: Array<[number, number]> } | null = null;
+      try {
+        const raw = await getSetting(this.env, key);
+        if (raw) saved = JSON.parse(raw);
+      } catch {
+        saved = null;
+      }
+      if (!saved || now - saved.ts > 6 * 3_600_000) {
+        try {
+          if (!(await this.ensureClient())) throw new Error("Kalshi is not connected");
+          const spans: Array<[number, number]> = [];
+          let cursor: string | undefined;
+          for (let page = 0; page < 4; page++) {
+            // 9 days back so the first run shown started inside the 7 days
+            const r = await this.client!.settledMarkets(series, Math.floor((now - 9 * 86_400_000) / 1000), cursor);
+            for (const m of r.markets) {
+              const o = Date.parse(m.open_time), c = Date.parse(m.close_time);
+              if (Number.isFinite(o) && Number.isFinite(c)) spans.push([o, c]);
+            }
+            cursor = r.cursor;
+            if (!cursor || !r.markets.length) break;
+          }
+          for (const m of await this.client!.openMarketsInSeries(series)) {
+            const o = Date.parse(m.open_time), c = Date.parse(m.close_time);
+            if (Number.isFinite(o) && Number.isFinite(c)) spans.push([o, c]); // the contract running now
+          }
+          saved = { ts: now, contracts: spans.length, spans };
+          await setSetting(this.env, key, JSON.stringify(saved));
+        } catch (err) {
+          await log(this.env, "warn", "system", `Trading hours for ${asset} (${series}) could not be loaded: ${(err as Error).message}`);
+          out.push({ asset, series, contracts: 0, alwaysOpen: false, runs: null });
+          continue;
+        }
+      }
+      const spans = [...saved.spans].sort((a, b) => a[0] - b[0]);
+      const runs: Array<{ from: number; to: number }> = [];
+      for (const [o, c] of spans) {
+        const last = runs[runs.length - 1];
+        if (last && o <= last.to + 5 * 60_000) last.to = Math.max(last.to, c);
+        else runs.push({ from: o, to: c });
+      }
+      const shown = runs.filter((r) => r.to > windowStart);
+      const alwaysOpen = shown.length === 1 && shown[0].from <= now - 8.5 * 86_400_000 && shown[0].to >= now;
+      out.push({ asset, series, contracts: saved.contracts, alwaysOpen, runs: shown });
+    }
+    return out;
+  }
+
   /** Dashboard heartbeat: keeps the engine alive while someone is looking, returns live state. */
   /** The live price of one coin (from Kalshi's CF Benchmarks feed), for the chart. The first call for a coin starts its feed, so the answer can be empty for a few seconds. */
   async cryptoPrice(asset: string): Promise<{ value: number; avg60: number | null; ageSec: number } | null> {
