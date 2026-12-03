@@ -671,7 +671,7 @@ function vTrades(){
   function grp(title,g){return h('div',{class:'card'},h('h2',{text:title}),h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,['','Trades','Wins','Losses','Win rate','P/L'].map(function(x){return h('th',{text:x})}))),h('tbody',null,g.length?g.map(function(x){return h('tr',null,h('td',{text:x.key}),h('td',{text:x.trades}),h('td',{text:x.wins}),h('td',{text:x.losses}),h('td',{text:x.winRate==null?'—':(x.winRate*100).toFixed(0)+'%'}),h('td',{class:pnlCls(x.pnl),text:usd(x.pnl)}))}):[h('tr',null,h('td',{colspan:6,class:'mute',text:'No data yet'}))]))))}
   function loadPerf(){api('/performance'+(sel.value?'?bot='+sel.value:'')).then(function(p){
     perf.textContent='';
-    perf.appendChild(grp('By asset',p.byAsset));perf.appendChild(grp('By bot / strategy',p.byBot.map(function(x){var b=botsCache.find(function(y){return y.id===x.key});return Object.assign({},x,{key:b?b.name+' ('+b.strategy+')':x.key})})));perf.appendChild(grp('By entry probability range',p.byProbRange));perf.appendChild(grp('By contract duration',p.byDuration));perf.appendChild(grp('YES versus NO',p.byOutcome));perf.appendChild(grp('By how the trade ended',p.byExitReason));
+    perf.appendChild(grp('By asset',p.byAsset));perf.appendChild(grp('By bot / strategy',p.byBot.map(function(x){var b=botsCache.find(function(y){return y.id===x.key});return Object.assign({},x,{key:b?b.name+' ('+b.strategy+')':x.key})})));perf.appendChild(grp('By entry probability range',p.byProbRange));perf.appendChild(grp('YES versus NO',p.byOutcome));perf.appendChild(grp('By how the trade ended',p.byExitReason));
   })}
   loadPerf();
   function loadPos(){Promise.all([api('/positions?limit=100'+(sel.value?'&bot='+sel.value:'')),botsReady]).then(function(rr){var r=rr[0];
