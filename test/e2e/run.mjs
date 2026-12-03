@@ -169,7 +169,7 @@ try {
   const bt = await api("/backtest", "POST", { botId: bot1, fromTs: Date.now() - 86400000, toTs: Date.now() + 3600000, variants: [{ label: "85%", overrides: { probThreshold: 0.85 } }] });
   ok("backtest runs on recorded data, saved separately, no live orders", bt.status === 200 && bt.j.reports.length === 2 && (await api("/backtests")).j.length === 1);
   const btBotName = (await api("/bots")).j.find((x) => x.id === bot1).name;
-  const btChat = await api("/chat", "POST", { message: "I just upgraded your memory check again to see if you can compare back test versus live trades for " + btBotName });
+  const btChat = await api("/chat", "POST", { message: "ECHO_DATA I just upgraded your memory check again to see if you can compare back test versus live trades for " + btBotName });
   ok("the AI is given the backtest and the real trades of the same dates when the question says back test", btChat.status === 200 && String(btChat.j.answer).includes("backtestVsLive"), JSON.stringify(btChat.j));
   const filt = (await api(`/chart/periods?asset=BTC&bot=${bot1}`)).j;
   const btcRow = filt.find((x) => x.ticker === T("BTC"));
