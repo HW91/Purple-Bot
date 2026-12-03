@@ -857,7 +857,7 @@ function vCharts(){
       if(data.live){
         var lp=data.live.value,tg=data.market.strike;
         function px(n){return n>=1000?n.toFixed(2):n>=1?n.toFixed(3):n.toFixed(5)}
-        if(tg!=null){var df=lp-tg;info.appendChild(h('span',{class:df>=0?'g':'r',text:'Now $'+px(lp)+' ('+(df>=0?'+':'-')+'$'+px(Math.abs(df))+' vs target)'}))}
+        if(tg!=null){var df=lp-tg;info.appendChild(h('span',{class:df>=0?'g':'r',text:'$'+px(lp)+' '+(df>=0?'+':'-')+'$'+px(Math.abs(df))+(tg?' ('+(Math.abs(df)/tg*100).toFixed(2)+'%)':'')}))}
         else info.appendChild(h('span',{class:'mute',text:'Now $'+px(lp)}));
       }
       info.appendChild(h('span',{class:'mute',text:mpts.length+' recorded points · '+data.market.title}))}
