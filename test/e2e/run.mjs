@@ -387,6 +387,11 @@ try {
     await page.locator("summary:text('Completed trades')").evaluate((el) => el.click());
     ok("a section of the bot's page folds away behind its title", !(await page.locator("details.card:has(summary:text('Completed trades')) table").first().isVisible().catch(() => false)));
     await page.locator("summary:text('Completed trades')").evaluate((el) => el.click());
+    await page.locator("button:text-is('Edit')").first().click();
+    await page.waitForSelector(".card.editing", { timeout: 5000 });
+    ok("while a bot is being edited its settings have the dark blue background", (await page.locator(".card.editing").count()) === 1);
+    await page.locator("button:text-is('Cancel')").first().click();
+    ok("the dark blue background goes away after Cancel", (await page.locator(".card.editing").count()) === 0);
     await page.screenshot({ path: "/tmp/claude-0/-home-user/82a96742-dc5a-5f59-b9da-e70bb4f29f5a/scratchpad/bot.png", fullPage: true });
     await page.reload();
     await page.waitForSelector("text=Profit / loss — this bot only", { timeout: 15000 });

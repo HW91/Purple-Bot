@@ -17,6 +17,7 @@ nav button{background:none;border:1px solid transparent;border-radius:8px;paddin
 nav button.on{background:var(--btn);color:var(--btn-text)}
 main{padding:0 16px 40px;max-width:1200px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.card.editing{--card:#16305e;--bg:#0f2347;--text:#eaf0fb;--mute:#a9bbdb;--line:#2f4f86;background:var(--card);color:var(--text);border-color:#2f4f86}
 .card h2{margin:0 0 10px;font-size:16px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
@@ -412,7 +413,7 @@ function editBot(b,form,done,cancel){
   var y0=window.scrollY; // where the page was before the editor opened
   var s=b?b.strategy:'crypto';var c=b?b.config:settings&&settings.defaults?settings.defaults.bot:null; // every bot can use any asset; a new one starts on Bitcoin with agreement off
   function go2(){
-    var cfg=c;var f=h('div',{class:'card'});
+    var cfg=c;var f=h('div',{class:'card editing'}); // a dark blue background while the editor is open, so it stands out when scrolling; it is removed on save or cancel
     var name=h('input',{value:b?b.name:'New bot'});
     var inp={};
     function num(k,mult,step){return inp[k]=h('input',{type:'number',step:step||'any',value:+(cfg[k]*(mult||1)).toFixed(4),style:'width:110px'})}
