@@ -437,7 +437,7 @@ try {
     const todText = await todCard.textContent();
     // choosing a bot in "Performance for" limits every trade number on the page (hours table, open and completed trades) to that bot
     await page.locator("#main select").first().selectOption({ label: "Bot One" });
-    await page.waitForSelector(`text=${botSum.all.trades} of your completed trades`, { timeout: 15000 });
+    await page.waitForSelector(`text=${botSum.all.trades} completed trades`, { timeout: 15000 });
     await page.waitForTimeout(800);
     const doneRows = await page.locator(".card:has(h2:text-is('Completed trades')) tbody tr").count();
     ok("choosing a bot on the Trades tab limits the hours table and the completed trades to that bot", doneRows === Math.min(100, botSum.all.trades), JSON.stringify({ doneRows, bot: botSum.all.trades }));
@@ -465,7 +465,7 @@ try {
     ok("the table has a Gap (% of price) column next to the gap in points", (await edgeCardBox.textContent()).includes("Gap (% of price)"));
     await edgeCardBox.locator("select").nth(2).selectOption("edge");
     await edgeCardBox.locator("th:text('Edge buying YES')").first().waitFor({ timeout: 20000 });
-    ok("the Edge report has the Load past contracts button and says gold comes first", (await edgeCardBox.textContent()).includes("Load past contracts from Kalshi") && (await edgeCardBox.textContent()).includes("Loads gold first"));
+    ok("the Edge report has the Load past contracts button ", (await edgeCardBox.textContent()).includes("Load past contracts from Kalshi") && !(await edgeCardBox.textContent()).includes("Loads gold first"));
     ok("the other view shows the edge of buying YES or NO after fees", (await edgeCardBox.textContent()).includes("Edge buying NO"));
     // the choices survive a screen refresh
     await edgeCardBox.locator("select").first().selectOption("ETH");
