@@ -248,7 +248,7 @@ function vDash(){
           tile('Loss today',usd(lossToday)+' of '+usd(a.limits.dailyLossLimit))])
       );
     }
-    acct.appendChild(h('div',{class:'card'},h('h2',{text:'Account'}),groups,h('small',{text:'Balance and portfolio come straight from Kalshi. Profit/loss is from this bot\'s own trades, after fees. The daily limits are the account-wide limits from Settings. Each bot has its own limits, shown on its page: tap a bot below.'})));
+    acct.appendChild(h('div',{class:'card'},h('h2',{text:'Account'}),groups));
   }
   function loadAcct(){return api('/account'+rangeP.query()).then(function(a){acctData=a;lastAcct=Date.now();kept(drawAcct)();rangeP.show(a.range)}).catch(function(){})}
   function draw(){
