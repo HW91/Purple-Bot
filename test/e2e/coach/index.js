@@ -30,6 +30,7 @@ export default {
         if (b.message.includes('"finalResult"') && b.message.includes('"ifHeldPnl"') && b.message.includes('"amount"') && b.message.includes('"afterExit"')) keys.push("tradeDetail");
         if (/"rules":\["(Real-money bot|Demo bot)/.test(b.message)) keys.push("botRules"); // each bot's rules in plain sentences were sent
         if (/"bot":"[^"]+","asset":"[A-Z]+","side"/.test(b.message)) keys.push("tradeBotName"); // the recent trades say which bot made them
+        if (b.message.includes('"backtests":{"howToRead"') && b.message.includes('"realTradesSameDates":{')) keys.push("backtestVsLive"); // the newest backtest and the real trades of the same dates were sent
         const botCount = (b.message.match(/"rules":\["/g) || []).length;
         if (/TRADING PROHIBITIONS|CONFIDENTIAL/.test(b.message)) keys.push("LEAK");
         const trades = (b.message.match(/"asset":"[A-Z]+","side"/g) || []).length;
