@@ -343,7 +343,7 @@ try {
     await page.waitForSelector("text=after fees (", { timeout: 15000 });
     ok("each bot on the Dashboard shows its own profit/loss for the chosen dates", (await page.locator("#main").textContent()).includes("2000-01-01 to 2100-01-01: ") && (await page.locator("#main").textContent()).includes("after fees ("));
     await page.click("button:text-is('Clear')");
-    ok("clearing the dates goes back to asking for them", (await page.locator("#main").textContent()).includes("Pick a From date and a To date"));
+    ok("clearing the dates shows no hint text", !(await page.locator("#main").textContent()).includes("Pick a From date and a To date"));
     // the Dashboard redraws its tables every 5 seconds: the scroll position must survive that
     await page.evaluate(() => window.scrollTo(0, 250));
     const dashY0 = await page.evaluate(() => window.scrollY);

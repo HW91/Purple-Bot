@@ -145,7 +145,7 @@ function rangePicker(title,onChange){
   var clear=h('button',{class:'btn gray',text:'Clear',onclick:function(){from.value='';to.value='';changed()}});
   function show(r){
     out.textContent='';
-    if(!from.value||!to.value){out.appendChild(h('small',{class:'mute',text:'Pick a From date and a To date to see the profit or loss for that time frame.'}));return}
+    if(!from.value||!to.value)return
     if(from.value>to.value){out.appendChild(h('small',{class:'mute',text:'The From date must be on or before the To date.'}));return}
     if(!r){out.appendChild(h('small',{class:'mute',text:'Loading…'}));return}
     out.appendChild(tileGroup(from.value+' to '+to.value+': closed trades, after fees',[
