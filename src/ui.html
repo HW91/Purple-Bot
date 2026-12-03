@@ -852,7 +852,7 @@ function vCharts(){
           if(s===0&&!reloaded){reloaded=true;setTimeout(loadChart,5000)} // the contract just closed: fetch the final result once
         };
         tick();info.appendChild(clockEl);clockTimer=setInterval(tick,1000);
-      }else if(data.final)info.appendChild(h('span',{class:data.final.diff>=0?'g':'r',text:'Closed '+(data.final.diff>=0?'+':'-')+'$'+Math.abs(data.final.diff).toFixed(2)+' vs target'}));
+      }else if(data.final)info.appendChild(h('span',{class:data.final.diff>=0?'g':'r',text:(data.final.diff>=0?'+':'-')+'$'+Math.abs(data.final.diff).toFixed(2)+(data.final.target?' ('+(Math.abs(data.final.diff)/data.final.target*100).toFixed(2)+'%)':'')}));
       // a running crypto contract: the live price (Kalshi's CF Benchmarks feed) and how far it is from the target
       if(data.live){
         var lp=data.live.value,tg=data.market.strike;
